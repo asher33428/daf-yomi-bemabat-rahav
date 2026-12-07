@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>הוספת שיעורים – כלי עזר</title>
+<style>
+:root{--bg:#f6f1e7;--ink:#2a2118;--muted:#6f6455;--paper:#fffdf8;--line:#dccfb6;--accent:#8a2f1d;--gold:#b88a2e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Segoe UI",Arial,sans-serif;line-height:1.7;font-size:16px}
+.w{max-width:860px;margin:0 auto;padding:28px 20px 80px}
+h1{margin:0 0 4px;font-size:28px}
+.sub{color:var(--muted);margin-bottom:24px}
+.step{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin-bottom:16px}
+.step h2{margin:0 0 4px;font-size:18px}
+.step h2 b{display:inline-block;width:28px;height:28px;line-height:28px;text-align:center;border-radius:50%;background:var(--accent);color:#fff;font-size:15px;margin-inline-end:8px}
+.step p{margin:2px 0 10px;color:var(--muted);font-size:14.5px}
+textarea,input,select{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+textarea{min-height:130px;resize:vertical;direction:ltr;text-align:left;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+#in2{direction:rtl;text-align:right;font-family:inherit;font-size:15px;min-height:200px}
+.row{display:grid;grid-template-columns:1fr 2fr 90px;gap:10px}
+button{font:inherit;cursor:pointer;border:0;border-radius:999px;padding:11px 26px;background:var(--accent);color:#fff;font-weight:600}
+button.sec{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:14.5px;margin-top:8px}
+td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+.ok{color:#2b6b2b}.dup{color:var(--muted)}.bad{color:#b3261e;font-weight:600}
+.msg{margin-top:10px;font-size:14.5px}
+#out{min-height:170px}
+</style>
+</head>
+<body>
+<div class="w">
+  <h1>הוספת שיעורים לאתר</h1>
+  <div class="sub">הכלי רץ אצלך בדפדפן בלבד, ושום דבר לא נשלח לשום מקום.</div>
+
+  <div class="step"><h2><b>1</b>הדבקת הקובץ הנוכחי</h2>
+    <p>ב-GitHub פותחים את <code>lessons.json</code>, מסמנים הכל (Ctrl+A), מעתיקים (Ctrl+C) ומדביקים כאן.</p>
+    <textarea id="in1" placeholder="הדבק כאן את כל התוכן של lessons.json"></textarea>
+  </div>
+
+  <div class="step"><h2><b>2</b>הדבקת השיעורים החדשים</h2>
+    <p>קישור ואחריו הכותרת, כמו שהם ביוטיוב, למשל: <code dir="ltr">https://www.youtube.com/watch?v=... הרב עודד מיטלמן במבט רחב [עירובין ב-ה] פתיחה למסכת</code>. אפשר להדביק הרבה שיעורים יחד. אם בכותרת אין שם מסכת, בחר אותו כאן:</p>
+    <select id="dflt"></select>
+    <textarea id="in2" placeholder="הדבק כאן קישורים וכותרות"></textarea>
+  </div>
+
+  <div class="step"><h2><b>3</b>רשימת השמעה (לא חובה)</h2>
+    <p>אם יש רשימת השמעה ביוטיוב של המסכת, היא תופיע ככפתור בראש המסכת.</p>
+    <div class="row"><select id="plm"></select><input id="plu" dir="ltr" placeholder="https://www.youtube.com/playlist?list=..."><input id="plc" type="number" min="1" placeholder="כמות"></div>
+  </div>
+
+  <div class="acts"><button id="go">יצירת הקובץ המעודכן</button></div>
+  <div class="msg" id="msg"></div>
+  <div id="prev"></div>
+
+  <div class="step" id="outbox" style="display:none;margin-top:16px"><h2><b>4</b>הקובץ המעודכן</h2>
+    <p>מעתיקים, חוזרים ל-GitHub, מוחקים את כל התוכן של <code>lessons.json</code>, מדביקים, ולוחצים Commit changes.</p>
+    <textarea id="out" readonly></textarea>
+    <div class="acts"><button id="copy">העתקה</button><button class="sec" id="dl">הורדה כקובץ</button></div>
+    <div class="msg" id="cmsg"></div>
+  </div>
+</div>
+
+<script>
+var MAS=["ברכות","שבת","עירובין","פסחים","שקלים","יומא","סוכה","ביצה","ראש השנה","תענית","מגילה","מועד קטן","חגיגה","יבמות","כתובות","נדרים","נזיר","סוטה","גיטין","קידושין","בבא קמא","בבא מציעא","בבא בתרא","סנהדרין","מכות","שבועות","עבודה זרה","הוריות","זבחים","מנחות","חולין","בכורות","ערכין","תמורה","כריתות","מעילה","קינים","תמיד","מידות","נדה"];
+var ALIAS={"ערובין":"עירובין","עז":"עבודה זרה","ר״ה":"ראש השנה","רה":"ראש השנה","מו״ק":"מועד קטן","מוק":"מועד קטן","חגגיה":"חגיגה","ב״ק":"בבא קמא","בק":"בבא קמא","ב״מ":"בבא מציעא","במ":"בבא מציעא","ב״ב":"בבא בתרא","בב":"בבא בתרא"};
+var VAL={"א":1,"ב":2,"ג":3,"ד":4,"ה":5,"ו":6,"ז":7,"ח":8,"ט":9,"י":10,"כ":20,"ך":20,"ל":30,"מ":40,"ם":40,"נ":50,"ן":50,"ס":60,"ע":70,"פ":80,"ף":80,"צ":90,"ץ":90,"ק":100,"ר":200,"ש":300,"ת":400};
+var $=function(i){return document.getElementById(i)};
+["dflt","plm"].forEach(function(id){
+  var s=$(id);if(id==="plm")s.innerHTML='<option value="">מסכת…</option>';
+  MAS.forEach(function(m){var o=document.createElement("option");o.value=o.textContent=m;s.appendChild(o)});
+});
+function num(h){h=h.replace(/["'׳״]/g,"");var n=0;for(var i=0;i<h.length;i++){if(!(h[i] in VAL))return NaN;n+=VAL[h[i]]}return n}
+function cleanUrl(u){
+  var m=/youtu\.be\/([A-Za-z0-9_-]{11})/.exec(u);
+  if(m)return "https://youtu.be/"+m[1];
+  var v=/[?&]v=([A-Za-z0-9_-]{11})/.exec(u),l=/[?&]list=([A-Za-z0-9_-]+)/.exec(u),x=/[?&]index=(\d+)/.exec(u);
+  if(!v)return null;
+  return "https://www.youtube.com/watch?v="+v[1]+(l?"&list="+l[1]:"")+(l&&x?"&index="+x[1]:"");
+}
+function vid(u){var m=/(?:youtu\.be\/|[?&]v=)([A-Za-z0-9_-]{11})/.exec(u||"");return m?m[1]:u}
+var NOISE=[/הרב\s+עו?דד\s+מיטלמן/g,/עודד\s+מיטלמן/g,/דף\s+יומי\s+במבט\s+רחב/g,/במבט\s+רחב\s+על\s+הדף\s+(?:ה)?יומי/g,/במבט\s+רחב\s+על\s+הדף\s+היומי/g,/במבט\s+רחב/g,/על\s+הדף\s+היומי/g];
+function cleanTitle(t){
+  NOISE.forEach(function(r){t=t.replace(r," ")});
+  t=t.replace(/\[[^\]]*\]/g," ").replace(/\s[-–—]+\s/g," – ").replace(/^[\s|\-–—,.:]+|[\s|\-–—,.:]+$/g,"").replace(/\s+/g," ");
+  return t;
+}
+function parseBracket(b,dflt){
+  var t=b.replace(/["״]/g,"״").trim(),mas=null,rest=t;
+  var cands=MAS.concat(Object.keys(ALIAS)).sort(function(a,c){return c.length-a.length});
+  for(var i=0;i<cands.length;i++){
+    var c=cands[i],cn=c.replace(/["״]/g,"״");
+    if(t.indexOf(cn)===0){mas=ALIAS[c]||c;rest=t.slice(cn.length);break}
+  }
+  if(!mas)mas=dflt;
+  var m=/([א-ת"״׳']+)[\s\-–—־]+([א-ת"״׳']+)/.exec(rest.trim());
+  if(!m)return {mas:mas,err:"לא נמצא טווח דפים"};
+  var a=num(m[1]),b2=num(m[2]);
+  if(isNaN(a)||isNaN(b2))return {mas:mas,err:"טווח לא תקין: "+m[1]+"–"+m[2]};
+  return {mas:mas,a:a,b:b2};
+}
+function parseAll(txt,dflt){
+  var re=/https?:\/\/(?:www\.)?(?:youtube\.com|youtu\.be)\/[A-Za-z0-9_\-=&%.?\/:]+/g,urls=[],m;
+  while((m=re.exec(txt)))urls.push({u:m[0],s:m.index,e:m.index+m[0].length});
+  var n=urls.length,claimed=new Array(n),has=function(x){return /\[[^\]]+\]/.test(x)};
+  for(var k=0;k<=n;k++){
+    var seg=txt.slice(k?urls[k-1].e:0,k<n?urls[k].s:txt.length);
+    var L=seg.split(/\r?\n/).map(function(x){return x.trim()}).filter(has);
+    if(k>0&&!claimed[k-1]&&L.length){claimed[k-1]=L.shift()}
+    if(k<n&&!claimed[k]&&L.length){claimed[k]=L.pop()}
+  }
+  var out=[];
+  urls.forEach(function(u,i){
+    var item={url:cleanUrl(u.u),raw:u.u},line=claimed[i];
+    if(!item.url){item.err="קישור לא תקין";out.push(item);return}
+    if(!line){item.err="לא נמצאו סוגריים עם טווח דפים, כמו [עירובין ב-ה]";out.push(item);return}
+    var br=/\[([^\]]+)\]/.exec(line),p=parseBracket(br[1],dflt);
+    item.title=cleanTitle(line);item.mas=p.mas;
+    if(p.err){item.err=p.err;out.push(item);return}
+    item.a=p.a;item.b=p.b;
+    if(p.a>p.b)item.warn="הדף הראשון גדול מהאחרון";
+    out.push(item);
+  });
+  return out;
+}
+function fmt(D){
+  var yt=Object.keys(D.youtube||{}).map(function(k){return "    "+JSON.stringify(k)+": "+JSON.stringify(D.youtube[k])}).join(",\n");
+  var ls=D.lessons.map(function(r){return "    "+JSON.stringify(r)}).join(",\n");
+  return '{\n  "youtube": {\n'+yt+'\n  },\n  "lessons": [\n'+ls+'\n  ]\n}\n';
+}
+var RESULT="";
+$("go").onclick=function(){
+  var msg=$("msg"),prev=$("prev");msg.textContent="";prev.innerHTML="";$("outbox").style.display="none";
+  var D;
+  try{D=JSON.parse($("in1").value);if(!D.lessons||!Array.isArray(D.lessons))throw 0}
+  catch(e){msg.innerHTML='<span class="bad">שלב 1: התוכן שהודבק אינו קובץ lessons.json תקין. יש להעתיק את כל הקובץ, מהסוגר הפותח ועד הסוגר הסוגר.</span>';return}
+  D.youtube=D.youtube||{};
+  var items=parseAll($("in2").value,$("dflt").value),have={};
+  D.lessons.forEach(function(r){have[vid(r[4])]=1});
+  var added=0,html='<table><tr><th>מסכת</th><th>דפים</th><th>כותרת</th><th>סטטוס</th></tr>';
+  items.forEach(function(it){
+    var st,cls;
+    if(it.err){st=it.err;cls="bad"}
+    else if(have[vid(it.url)]){st="כבר קיים – דולג";cls="dup"}
+    else{
+      st="יתווסף"+(it.warn?" (שים לב: "+it.warn+")":"");cls=it.warn?"bad":"ok";
+      D.lessons.push([it.mas,it.a,it.b,it.title,it.url,"YouTube"]);have[vid(it.url)]=1;added++;
+    }
+    html+='<tr><td>'+esc(it.mas||"")+'</td><td>'+(it.a?it.a+"–"+it.b:"")+'</td><td>'+esc(it.title||it.raw||"")+'</td><td class="'+cls+'">'+esc(st)+'</td></tr>';
+  });
+  html+='</table>';
+  if(items.length)prev.innerHTML=html;
+  var pm=$("plm").value,pu=$("plu").value.trim(),pc=parseInt($("plc").value,10);
+  if(pm&&pu){
+    var l=/[?&]list=([A-Za-z0-9_-]+)/.exec(pu);
+    if(!l){msg.innerHTML='<span class="bad">שלב 3: הקישור אינו קישור לרשימת השמעה.</span>';return}
+    D.youtube[pm]=["https://www.youtube.com/playlist?list="+l[1],isNaN(pc)?null:pc];
+  }
+  if(!added&&!(pm&&pu)){msg.innerHTML='<span class="bad">לא נוספו שיעורים חדשים. בדוק את הטבלה.</span>';return}
+  RESULT=fmt(D);
+  $("out").value=RESULT;$("outbox").style.display="block";
+  msg.innerHTML='<span class="ok">נוספו '+added+' שיעורים'+((pm&&pu)?' ורשימת השמעה':'')+'. עיין בטבלה ואז בשלב 4.</span>';
+  $("outbox").scrollIntoView({behavior:"smooth"});
+};
+function esc(t){return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+$("copy").onclick=function(){
+  var ta=$("out");ta.select();
+  (navigator.clipboard?navigator.clipboard.writeText(RESULT):Promise.reject()).then(function(){$("cmsg").textContent="הועתק."}).catch(function(){try{document.execCommand("copy");$("cmsg").textContent="הועתק."}catch(e){$("cmsg").textContent="סמן את הטקסט והעתק עם Ctrl+C."}});
+};
+$("dl").onclick=function(){
+  var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([RESULT],{type:"application/json"}));a.download="lessons.json";document.body.appendChild(a);a.click();a.remove();
+};
+</script>
+</body>
+</html>
